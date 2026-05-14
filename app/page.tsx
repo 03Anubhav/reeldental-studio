@@ -1,9 +1,10 @@
 "use client"
 
 import { motion, useScroll, useTransform } from "framer-motion"
-import { ArrowUpRight, GripVertical, ImageIcon } from "lucide-react"
+import { ArrowUpRight, GripVertical, ImageIcon, Volume2, VolumeX } from "lucide-react"
 import Image from "next/image"
-import { useCallback, useRef, useState } from "react"
+import Link from "next/link"
+import { useCallback, useEffect, useRef, useState } from "react"
 
 const fadeInUp = {
   initial: { opacity: 0, y: 30 },
@@ -20,25 +21,44 @@ const stagger = {
 }
 
 export default function ReelDentalPage() {
+  const [isModalOpen, setIsModalOpen] = useState(false)
+  const [formSubmitted, setFormSubmitted] = useState(false)
+
+  const openModal = () => setIsModalOpen(true)
+  const closeModal = () => setIsModalOpen(false)
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    setFormSubmitted(true)
+  }
+
+  const resetModal = () => {
+    setFormSubmitted(false)
+    setIsModalOpen(false)
+  }
+
   return (
     <main className="bg-background text-foreground">
-      <HeroSection />
+      <HeroSection onOpenModal={openModal} />
       <WhoThisIsForSection />
       <ArchitectureSection />
-      <EditorialRhythmImageSection />
-      <WhatIRefineSection />
-      <TestimonialsSection />
+      {/* <WhatIRefineSection /> */}
+      <SelectedWorkSection />
+      <LandingPageSamplesSection />
+      <CaseStudySection />
       <FounderSection />
       <SocialCardsSection />
-      <SelectedWorkSection />
-      <BeforeAfterSliderSection />
-      <AuditSection />
-      <FinalCTASection />
+      <AuditSection onOpenModal={openModal} />
+      <FinalCTASection onOpenModal={openModal} />
+      
+      {isModalOpen && (
+        <IntakeFormModal onClose={closeModal} onSubmit={handleSubmit} isSubmitted={formSubmitted} onReset={resetModal} />
+      )}
     </main>
   )
 }
 
-function HeroSection() {
+function HeroSection({ onOpenModal }: { onOpenModal: () => void }) {
   return (
     <section className="min-h-[100vh] flex flex-col px-6 md:px-12 lg:px-24 pt-36 md:pt-44 pb-28 md:pb-36 relative">
       {/* Availability indicator - pulse */}
@@ -55,7 +75,7 @@ function HeroSection() {
         </span>
       </motion.div>
 
-      <div className="grid lg:grid-cols-12 gap-12 lg:gap-8 flex-1">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 flex-1">
         {/* Left side - Content (offset from center) */}
         <div className="lg:col-span-7 xl:col-span-6 flex flex-col justify-center">
           <motion.h1 
@@ -80,33 +100,30 @@ function HeroSection() {
             transition={{ ...fadeInUp.transition, delay: 0.3 }}
             className="mt-12"
           >
-            <a 
-              href="#audit" 
+            <button 
+              onClick={onOpenModal}
               className="group inline-flex min-w-[15rem] justify-center items-center border border-[#01be63] bg-transparent text-[#01be63] px-10 py-4 text-sm font-medium tracking-wide transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-[#01be63] hover:text-white"
             >
               <span>Book a Private Presence Audit</span>
               <ArrowUpRight className="ml-3 w-4 h-4 transition-colors duration-200 stroke-[1.5]" />
-            </a>
+            </button>
           </motion.div>
         </div>
         
         {/* Right side - Editorial visual treatment */}
-        <div className="hidden lg:flex lg:col-span-5 xl:col-span-6 items-center justify-center">
+        <div className="flex lg:col-span-5 xl:col-span-6 items-center justify-center mt-16 lg:mt-0">
           <motion.div 
             {...fadeInUp}
             transition={{ ...fadeInUp.transition, delay: 0.4 }}
             className="w-full max-w-md aspect-[4/5] relative overflow-hidden border border-border/40 bg-[#171717]"
           >
             <Image
-              src="/placeholder.svg"
+              src="/stocks/editorial_clinic_image.jpg"
               alt="Editorial clinic interior with dramatic natural light"
               fill
-              className="object-cover opacity-50"
+              className="object-cover"
             />
-            {/* Replace with a moody editorial clinic interior photo */}
-            <div className="absolute inset-0 bg-gradient-to-br from-[#2A2A28] via-[#1C1C1B] to-[#111111]" />
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_20%,rgba(255,255,255,0.16),transparent_48%)]" />
-            <div className="absolute inset-0 bg-[linear-gradient(120deg,transparent_40%,rgba(255,255,255,0.09)_50%,transparent_58%)]" />
+            <div className="absolute inset-0 bg-gradient-to-br from-[#2A2A28]/20 via-[#1C1C1B]/30 to-[#111111]/40" />
             <div className="absolute inset-x-7 top-9 h-[1px] bg-white/20" />
             <div className="absolute right-8 top-12 bottom-12 w-[1px] bg-white/15" />
             <div className="absolute left-7 bottom-8">
@@ -185,6 +202,14 @@ function WhoThisIsForSection() {
             <p className="mt-8 text-lg md:text-xl leading-relaxed text-foreground/85 max-w-md">
               "Patients decide trust before they decide treatment. Your first impression is your waiting room now."
             </p>
+            <div className="mt-10 w-11/12 aspect-[9/16] relative overflow-hidden rounded-[4px] border border-black/5">
+              <Image
+                src="/stocks/number_image.jpg"
+                alt="Number image"
+                fill
+                className="object-cover"
+              />
+            </div>
           </motion.div>
         </div>
       </div>
@@ -192,147 +217,29 @@ function WhoThisIsForSection() {
   )
 }
 
-function BeforeAfterSliderSection() {
-  const [sliderPosition, setSliderPosition] = useState(50)
-  const containerRef = useRef<HTMLDivElement>(null)
-  const isDragging = useRef(false)
-
-  const handleMove = useCallback((clientX: number) => {
-    if (!containerRef.current || !isDragging.current) return
-    const rect = containerRef.current.getBoundingClientRect()
-    const x = clientX - rect.left
-    const percentage = Math.max(0, Math.min(100, (x / rect.width) * 100))
-    setSliderPosition(percentage)
-  }, [])
-
-  const handleMouseDown = () => {
-    isDragging.current = true
-  }
-
-  const handleMouseUp = () => {
-    isDragging.current = false
-  }
-
-  const handleMouseMove = (e: React.MouseEvent) => {
-    handleMove(e.clientX)
-  }
-
-  const handleTouchMove = (e: React.TouchEvent) => {
-    handleMove(e.touches[0].clientX)
-  }
-
-  return (
-    <section className="px-6 md:px-12 lg:px-24 py-32 md:py-40 bg-secondary/30">
-      <div className="max-w-5xl mx-auto">
-        <motion.p 
-          {...fadeInUp}
-          className="font-mono text-[10px] tracking-[0.2em] text-muted-foreground/60 uppercase text-center mb-8"
-        >
-          The Transformation
-        </motion.p>
-        
-        <motion.h2 
-          {...fadeInUp}
-          transition={{ ...fadeInUp.transition, delay: 0.1 }}
-          className="font-serif text-4xl md:text-6xl lg:text-7xl tracking-tight leading-[1.05] text-foreground text-center"
-        >
-          Before / After Perception Shift
-          <span className="text-muted-foreground/30">.</span>
-        </motion.h2>
-        
-        <motion.p 
-          {...fadeInUp}
-          transition={{ ...fadeInUp.transition, delay: 0.15 }}
-          className="mt-8 text-muted-foreground text-center max-w-[65ch] mx-auto text-base md:text-lg"
-        >
-          Drag to reveal the transformation.
-        </motion.p>
-        
-        {/* Before/After Slider */}
-        <motion.div 
-          {...fadeInUp}
-          transition={{ ...fadeInUp.transition, delay: 0.2 }}
-          className="mt-16"
-        >
-          <div 
-            ref={containerRef}
-            className="relative aspect-[16/10] cursor-ew-resize select-none overflow-hidden"
-            onMouseDown={handleMouseDown}
-            onMouseUp={handleMouseUp}
-            onMouseLeave={handleMouseUp}
-            onMouseMove={handleMouseMove}
-            onTouchStart={handleMouseDown}
-            onTouchEnd={handleMouseUp}
-            onTouchMove={handleTouchMove}
-          >
-            {/* After image (background) */}
-            <div className="absolute inset-0 bg-[#E0E0DC] flex items-center justify-center">
-              <Image
-                src="/placeholder.svg"
-                alt="After refinement clinic shot"
-                fill
-                className="object-cover opacity-35"
-              />
-              <div className="text-center">
-                <ImageIcon className="w-16 h-16 text-muted-foreground/20 stroke-[0.5] mx-auto" />
-                <span className="mt-4 block text-muted-foreground/40 font-mono text-xs tracking-wide uppercase">
-                  After Refinement
-                </span>
-              </div>
-            </div>
-            
-            {/* Before image (foreground, clipped) */}
-            <div 
-              className="absolute inset-0 bg-[#D0D0CC] flex items-center justify-center"
-              style={{ clipPath: `inset(0 ${100 - sliderPosition}% 0 0)` }}
-            >
-              <Image
-                src="/icon.svg"
-                alt="Before refinement clinic shot"
-                fill
-                className="object-cover opacity-25"
-              />
-              <div className="text-center">
-                <ImageIcon className="w-16 h-16 text-muted-foreground/30 stroke-[0.5] mx-auto" />
-                <span className="mt-4 block text-muted-foreground/50 font-mono text-xs tracking-wide uppercase">
-                  Before
-                </span>
-              </div>
-            </div>
-            
-            {/* Slider handle */}
-            <div 
-              className="absolute top-0 bottom-0 w-[2px] bg-white shadow-lg"
-              style={{ left: `${sliderPosition}%`, transform: 'translateX(-50%)' }}
-            >
-              {/* Handle grip */}
-              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-10 h-10 bg-white rounded-full shadow-lg flex items-center justify-center border border-border/50">
-                <GripVertical className="w-4 h-4 text-muted-foreground" />
-              </div>
-            </div>
-            
-            {/* Labels */}
-            <div className="absolute bottom-6 left-6">
-              <span className="font-mono text-[10px] tracking-[0.15em] text-muted-foreground/70 uppercase bg-background/80 px-3 py-1.5">
-                Before
-              </span>
-            </div>
-            <div className="absolute bottom-6 right-6">
-              <span className="font-mono text-[10px] tracking-[0.15em] text-muted-foreground/70 uppercase bg-background/80 px-3 py-1.5">
-                After
-              </span>
-            </div>
-          </div>
-        </motion.div>
-      </div>
-    </section>
-  )
-}
-
 function ArchitectureSection() {
+  const items = [
+    {
+      title: "Google Presence",
+      description: "A clinic that cannot be found is a clinic that does not exist."
+    },
+    {
+      title: "Patient-Facing Media",
+      description: "Content that reflects the quality of your clinic before anyone walks in."
+    },
+    {
+      title: "Booking Assets",
+      description: "The page they land on before they call you."
+    },
+    {
+      title: "Presence Refinement",
+      description: "Every digital touchpoint, aligned."
+    }
+  ]
+
   return (
     <section className="px-6 md:px-12 lg:px-24 py-32 md:py-48 bg-[#f9f8f4]">
-      <div className="max-w-5xl mx-auto">
+      <div className="max-w-6xl mx-auto">
         <motion.p 
           {...fadeInUp}
           className="font-mono text-[10px] tracking-[0.2em] text-muted-foreground/60 uppercase text-center mb-8"
@@ -356,58 +263,32 @@ function ArchitectureSection() {
           Great dentistry can still look ordinary online when presentation lacks structure. This framework aligns every layer patients see before they choose.
         </motion.p>
         
-        {/* <motion.div 
-          {...fadeInUp}
-          transition={{ ...fadeInUp.transition, delay: 0.3 }}
-          className="mt-24"
-        >
-        </motion.div> */}
-        
-        {/* Process diagram visual */}
+        {/* Editorial taxonomy list */}
         <motion.div 
           {...fadeInUp}
-          transition={{ ...fadeInUp.transition, delay: 0.4 }}
-          className="mt-20 relative"
+          transition={{ ...fadeInUp.transition, delay: 0.3 }}
+          className="mt-16 border-y border-border/80"
         >
-          <div className="border border-[#d8d4cc] bg-[#f9f8f4] p-6 md:p-10">
-            <div className="space-y-4">
-              {[
-                "01 — Google Presence",
-                "02 — Patient-Facing Media",
-                "03 — Booking Assets",
-                "04 — Presence Refinement"
-              ].map((layer, index) => (
-                <div
-                  key={layer}
-                  className="grid grid-cols-12 items-center gap-4 border border-[#d8d4cc] bg-white/70 px-4 md:px-6 py-4"
-                >
-                  <span className="col-span-9 md:col-span-10 font-serif text-lg md:text-2xl text-foreground tracking-tight">
-                    {layer}
-                  </span>
-                  <span
-                    className="col-span-3 md:col-span-2 h-[2px] bg-border"
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
+          {items.map((item, index) => (
+            <motion.div 
+              key={index}
+              {...stagger}
+              transition={{ ...stagger.transition, delay: 0.2 + index * 0.1 }}
+              className="grid md:grid-cols-12 gap-4 md:gap-8 py-8 md:py-10 border-b border-border/70 last:border-b-0"
+            >
+              <span className="md:col-span-1 font-serif text-sm text-muted-foreground/40 tabular-nums">
+                0{index + 1}
+              </span>
+              <h3 className="md:col-span-4 font-serif text-2xl md:text-4xl tracking-tight text-foreground">
+                {item.title}
+              </h3>
+              <p className="md:col-span-7 text-muted-foreground leading-relaxed text-base md:text-lg md:pt-1 max-w-[65ch]">
+                <span className="text-foreground/50 mr-3">——</span>
+                {item.description}
+              </p>
+            </motion.div>
+          ))}
         </motion.div>
-      </div>
-    </section>
-  )
-}
-
-function EditorialRhythmImageSection() {
-  return (
-    <section className="py-10 md:py-16">
-      <div className="w-full h-[34vh] min-h-[260px] max-h-[420px] relative overflow-hidden">
-        <Image
-          src="/placeholder.svg"
-          alt="Editorial close crop of clinic surface and light"
-          fill
-          className="object-cover opacity-70"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-black/35 via-transparent to-black/35" />
       </div>
     </section>
   )
@@ -478,271 +359,301 @@ function WhatIRefineSection() {
   )
 }
 
-function SelectedWorkSection() {
-  const containerRef = useRef<HTMLDivElement>(null)
-  useScroll({
-    target: containerRef,
-    offset: ["start end", "end start"]
-  })
+function Reel({ src }: { src: string }) {
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const [isMuted, setIsMuted] = useState(true)
+
+  const toggleMute = () => {
+    if (videoRef.current) {
+      videoRef.current.muted = !videoRef.current.muted
+      setIsMuted(videoRef.current.muted)
+    }
+  }
 
   return (
-    <section ref={containerRef} className="py-32 md:py-48 bg-secondary/50 overflow-hidden">
-      <div className="px-6 md:px-12 lg:px-24 mb-16">
+    <div className="relative w-full h-full cursor-pointer overflow-hidden group bg-secondary/20" onClick={toggleMute}>
+      <video
+        ref={videoRef}
+        src={src}
+        autoPlay
+        muted
+        loop
+        playsInline
+        className="w-full h-full object-cover"
+      />
+      <div className="absolute bottom-3 right-3 bg-black/40 backdrop-blur-sm p-1.5 rounded-full opacity-0 group-hover:opacity-100 transition-opacity">
+        {isMuted ? (
+          <VolumeX className="w-3 h-3 text-white/80" />
+        ) : (
+          <Volume2 className="w-3 h-3 text-white/80" />
+        )}
+      </div>
+    </div>
+  )
+}
+
+function AutoCarousel({ images }: { images: string[] }) {
+  const [currentIndex, setCurrentIndex] = useState(0)
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCurrentIndex((prev) => (prev + 1) % images.length)
+    }, 3000)
+    return () => clearInterval(timer)
+  }, [images.length])
+
+  return (
+    <div className="relative w-full h-full overflow-hidden bg-secondary/20">
+      {images.map((src, index) => (
+        <motion.div
+          key={index}
+          className="absolute inset-0"
+          initial={{ opacity: 0, x: 20 }}
+          animate={{ 
+            opacity: index === currentIndex ? 1 : 0,
+            x: index === currentIndex ? 0 : -20
+          }}
+          transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <Image
+            src={src}
+            alt={`Slide ${index + 1}`}
+            fill
+            className="object-cover"
+          />
+        </motion.div>
+      ))}
+    </div>
+  )
+}
+
+function SelectedWorkSection() {
+  const reelCovers = [1, 2, 3]
+  const carouselCovers = [1, 2, 3]
+  const carouselImages = ["/stocks/carousel1.png", "/stocks/carousel2.png"]
+
+  return (
+    <section className="px-6 md:px-12 lg:px-24 py-32 md:py-48 bg-secondary/30">
+      <div className="max-w-6xl mx-auto">
         <motion.p 
           {...fadeInUp}
           className="font-mono text-[10px] tracking-[0.2em] text-muted-foreground/60 uppercase mb-8"
         >
-          Selected Work
-        </motion.p>
-        
-        {/* <motion.h2 
-          {...fadeInUp}
-          transition={{ ...fadeInUp.transition, delay: 0.1 }}
-          className="font-serif text-4xl md:text-6xl tracking-tight leading-[1.05] text-foreground max-w-[12ch]"
-        >
-          Visual Strategy for Premium Dental Clinics
-        </motion.h2> */}
-      </div>
-      
-      {/* Visual evidence panel */}
-      <div className="px-6 md:px-12 lg:px-24">
-        <div className="grid lg:grid-cols-12 gap-8 lg:gap-16">
-          <motion.div 
-            {...fadeInUp}
-            transition={{ ...fadeInUp.transition, delay: 0.2 }}
-            className="lg:col-span-8"
-          >
-            <div className="aspect-[16/10] border border-border/60 relative overflow-hidden bg-black">
-              <Image
-                src="/placeholder.svg"
-                alt="Dark editorial clinic interior with dramatic window light and architectural framing"
-                fill
-                className="object-cover opacity-60"
-              />
-              <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_25%,rgba(255,255,255,0.18),transparent_45%)]" />
-              <div className="absolute inset-0 bg-gradient-to-br from-black/55 via-black/20 to-black/60" />
-              <div className="absolute inset-x-0 top-0 h-[1px] bg-border/40" />
-              <div className="absolute left-6 bottom-6">
-                <p className="font-mono text-[10px] tracking-[0.18em] uppercase text-white/70">Visual Evidence</p>
-                <p className="mt-2 font-serif text-white text-xl md:text-2xl">Editorial clinic environment, no stock cues.</p>
-              </div>
-            </div>
-          </motion.div>
-          
-          <motion.div 
-            {...fadeInUp}
-            transition={{ ...fadeInUp.transition, delay: 0.3 }}
-            className="lg:col-span-4 flex flex-col justify-center"
-          >
-            <p className="font-mono text-[10px] tracking-[0.15em] text-muted-foreground/60 uppercase mb-6">
-              Visual Strategy
-            </p>
-            <h3 className="font-serif text-3xl md:text-5xl text-foreground mb-8 leading-[1.08]">
-            The same clinic. Two very different first impressions.
-            </h3>
-            <p className="text-muted-foreground leading-relaxed text-base md:text-lg mb-8 max-w-[65ch]">
-              Left is what patients usually see: generic and forgettable. Right is what premium looks like: controlled light, architectural framing, and clear trust cues.
-            </p>
-            <div className="space-y-4">
-              <div className="flex items-start gap-4">
-                <span className="font-serif text-sm text-muted-foreground/40">01</span>
-                <span className="text-sm text-foreground">Consistent color and tonal discipline</span>
-              </div>
-              <div className="flex items-start gap-4">
-                <span className="font-serif text-sm text-muted-foreground/40">02</span>
-                <span className="text-sm text-foreground">Composition that feels architectural, not casual</span>
-              </div>
-              <div className="flex items-start gap-4">
-                <span className="font-serif text-sm text-muted-foreground/40">03</span>
-                <span className="text-sm text-foreground">A visual language aligned with clinical precision</span>
-              </div>
-            </div>
-          </motion.div>
-        </div>
-      </div>
-    </section>
-  )
-}
-
-function BeforeAfterSection() {
-  return (
-    <section className="px-6 md:px-12 lg:px-24 py-32 md:py-48">
-      <div className="max-w-5xl mx-auto">
-        <motion.p 
-          {...fadeInUp}
-          className="font-mono text-[10px] tracking-[0.2em] text-muted-foreground/60 uppercase text-center mb-8"
-        >
-          The Transformation
+          SELECTED WORK
         </motion.p>
         
         <motion.h2 
           {...fadeInUp}
           transition={{ ...fadeInUp.transition, delay: 0.1 }}
-          className="font-serif text-3xl md:text-4xl lg:text-5xl tracking-tight leading-[1.15] text-foreground text-center mb-8"
+          className="font-serif text-4xl md:text-6xl lg:text-7xl tracking-tight leading-[1.05] text-foreground mb-16"
         >
-          The Shift in Perception
+          What refinement looks like.
         </motion.h2>
         
-        <motion.p 
-          {...fadeInUp}
-          transition={{ ...fadeInUp.transition, delay: 0.15 }}
-          className="text-muted-foreground text-center mb-24 max-w-xl mx-auto text-lg"
-        >
-          How refinement transforms the way clinics are perceived online.
-        </motion.p>
-        
-        <div className="space-y-24">
-          {/* Google Presence Before/After */}
-          <motion.div 
-            {...fadeInUp}
-            transition={{ ...fadeInUp.transition, delay: 0.2 }}
-          >
-            <p className="font-mono text-[10px] tracking-[0.2em] text-muted-foreground uppercase mb-10 text-center">
-              Google Presence
-            </p>
-            <div className="grid md:grid-cols-2 gap-6 md:gap-1">
-              <div className="border border-border p-10 md:p-16">
-                <p className="font-mono text-[10px] tracking-[0.15em] text-muted-foreground/50 uppercase mb-10">Before</p>
-                <div className="aspect-video bg-[#E8E8E4] flex items-center justify-center">
-                  <span className="text-muted-foreground/30 text-sm font-mono">Preview</span>
-                </div>
-              </div>
-              <div className="border border-border p-10 md:p-16 relative">
-                <p className="font-mono text-[10px] tracking-[0.15em] text-muted-foreground/50 uppercase mb-10">After</p>
-                <div className="aspect-video bg-[#E8E8E4] flex items-center justify-center">
-                  <span className="text-muted-foreground/30 text-sm font-mono">Preview</span>
-                </div>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-24">
+          {/* Left Column - Content Assets */}
+          <div className="space-y-24">
+            {/* Reels Slot */}
+            <div>
+              <p className="font-mono text-[10px] tracking-[0.15em] text-muted-foreground/50 uppercase mb-8">01 — Video Assets (Reels)</p>
+              <div className="grid grid-cols-3 gap-4">
+                {reelCovers.map((i) => (
+                  <div key={i} className="aspect-[9/16] bg-background border border-border/50 rounded-[4px] overflow-hidden group">
+                    <Reel src="/stocks/reel1.mp4" />
+                  </div>
+                ))}
               </div>
             </div>
-          </motion.div>
-          
-          {/* Instagram Aesthetic Before/After */}
-          <motion.div 
-            {...fadeInUp}
-            transition={{ ...fadeInUp.transition, delay: 0.3 }}
-          >
-            <p className="font-mono text-[10px] tracking-[0.2em] text-muted-foreground uppercase mb-10 text-center">
-              Instagram Aesthetic
-            </p>
-            <div className="grid md:grid-cols-2 gap-6 md:gap-1">
-              <div className="border border-border p-10 md:p-16">
-                <p className="font-mono text-[10px] tracking-[0.15em] text-muted-foreground/50 uppercase mb-10">Before</p>
-                <div className="aspect-video bg-[#E8E8E4] flex items-center justify-center">
-                  <span className="text-muted-foreground/30 text-sm font-mono">Preview</span>
-                </div>
-              </div>
-              <div className="border border-border p-10 md:p-16 relative">
-                <p className="font-mono text-[10px] tracking-[0.15em] text-muted-foreground/50 uppercase mb-10">After</p>
-                <div className="aspect-video bg-[#E8E8E4] flex items-center justify-center">
-                  <span className="text-muted-foreground/30 text-sm font-mono">Preview</span>
-                </div>
+
+            {/* Carousel Slot */}
+            <div>
+              <p className="font-mono text-[10px] tracking-[0.15em] text-muted-foreground/50 uppercase mb-8">02 — Educational Assets (Carousels)</p>
+              <div className="grid grid-cols-3 gap-4">
+                {carouselCovers.map((i) => (
+                  <div key={i} className="aspect-square bg-background border border-border/50 rounded-[4px] overflow-hidden group">
+                    <AutoCarousel images={carouselImages} />
+                  </div>
+                ))}
               </div>
             </div>
-          </motion.div>
+          </div>
+
+          {/* Right Column - Proof of Work */}
+          <div className="space-y-24">
+            {/* GMB Before/After Slot */}
+            <div>
+              <p className="font-mono text-[10px] tracking-[0.15em] text-muted-foreground/50 uppercase mb-8">03 — Google Presence Refinement</p>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="aspect-[9/16] bg-background border border-border/50 rounded-[4px] overflow-hidden group p-2">
+                  <div className="relative h-full w-full bg-secondary/50 rounded-[2px] overflow-hidden">
+                    <Image src="/stocks/after_insta_transform.jpg" alt="Before" fill className="object-cover grayscale" />
+                  </div>
+                </div>
+                <div className="aspect-[9/16] bg-background border border-border/50 rounded-[4px] overflow-hidden group p-2">
+                  <div className="relative h-full w-full bg-secondary/50 rounded-[2px] border border-[#01be63]/20 overflow-hidden">
+                    <Image src="/stocks/after_insta_transform.jpg" alt="After" fill className="object-cover" />
+                  </div>
+                </div>
+              </div>
+              <p className="mt-4 font-sans text-[10px] uppercase tracking-widest text-muted-foreground/30 text-center">Search Results Comparison</p>
+            </div>
+
+            {/* Instagram Before/After Slot */}
+            <div>
+              <p className="font-mono text-[10px] tracking-[0.15em] text-muted-foreground/50 uppercase mb-8">04 — Aesthetic Cohesion (Instagram)</p>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="aspect-[9/16] bg-background border border-border/50 rounded-[4px] overflow-hidden group p-2">
+                  <div className="relative h-full w-full bg-secondary/50 rounded-[2px] overflow-hidden">
+                    <Image src="/stocks/after_insta_transform.jpg" alt="Before" fill className="object-cover grayscale" />
+                  </div>
+                </div>
+                <div className="aspect-[9/16] bg-background border border-border/50 rounded-[4px] overflow-hidden group p-2">
+                  <div className="relative h-full w-full bg-secondary/50 rounded-[2px] border border-[#01be63]/20 overflow-hidden">
+                    <Image src="/stocks/after_insta_transform.jpg" alt="After" fill className="object-cover" />
+                  </div>
+                </div>
+              </div>
+              <p className="mt-4 font-sans text-[10px] uppercase tracking-widest text-muted-foreground/30 text-center">Feed Perception Shift</p>
+            </div>
+          </div>
         </div>
       </div>
     </section>
   )
 }
 
-function DifferenceSection() {
-  const points = [
-    "Dental-focused, not broad-market.",
-    "Presence-led, not platform-led.",
-    "Structured and refined, not cluttered."
+function LandingPageSamplesSection() {
+  const samples = [
+    {
+      title: "Calm Premium Clinic",
+      description: "A warm, reassuring design that feels calm, modern, and deeply trustworthy.",
+      href: "/landing-calm-premium",
+      color: "#f8f7f3"
+    },
+    {
+      title: "Clinical Authority",
+      description: "Professional, authoritative design that emphasizes clinical excellence and trust.",
+      href: "/landing-clinical-authority",
+      color: "#ffffff"
+    },
+    {
+      title: "Education + Patient Flow",
+      description: "Educational, patient-focused design with clear flow and guidance.",
+      href: "/landing-education-patient-flow",
+      color: "#fff7ed"
+    }
   ]
 
   return (
-    <section className="px-6 md:px-12 lg:px-24 py-32 md:py-48 bg-secondary/50">
-      <div className="max-w-4xl mx-auto">
-        <motion.h2 
-          {...fadeInUp}
-          className="font-serif text-4xl md:text-6xl lg:text-7xl tracking-tight leading-[1.05] text-foreground text-center text-balance"
-        >
-          This is not content. This is perception management.
-        </motion.h2>
-        
+    <section className="px-6 md:px-12 lg:px-24 py-32 md:py-48 bg-[#171717] text-white">
+      <div className="max-w-6xl mx-auto">
         <motion.p 
           {...fadeInUp}
-          transition={{ ...fadeInUp.transition, delay: 0.1 }}
-          className="mt-12 text-muted-foreground leading-relaxed text-center max-w-[65ch] mx-auto text-base md:text-lg"
+          className="font-mono text-[10px] tracking-[0.2em] text-white/50 uppercase mb-8"
         >
-          Most marketers begin with platforms and packages. I begin with perception. The question is not only whether your clinic is online, but whether it looks refined, current, and easy to choose.
+          Landing Page Samples
         </motion.p>
         
-        <motion.div 
+        <motion.h2 
           {...fadeInUp}
-          transition={{ ...fadeInUp.transition, delay: 0.2 }}
-          className="mt-20 flex flex-col md:flex-row justify-center items-center gap-6 md:gap-12"
+          transition={{ ...fadeInUp.transition, delay: 0.1 }}
+          className="font-serif text-4xl md:text-6xl lg:text-7xl tracking-tight leading-[1.05] mb-16"
         >
-          {points.map((point, index) => (
-            <span key={index} className="text-sm text-foreground whitespace-nowrap">
-              {point}
-              {index < points.length - 1 && <span className="hidden md:inline ml-12 text-border/50">—</span>}
-            </span>
+          Three different voices for three different clinics.
+        </motion.h2>
+
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+          {samples.map((sample, index) => (
+            <motion.div
+              key={sample.title}
+              {...stagger}
+              transition={{ ...stagger.transition, delay: 0.2 + index * 0.1 }}
+              className="group cursor-pointer"
+            >
+              <Link href={sample.href}>
+                <div 
+                  className="aspect-[4/3] rounded-[4px] overflow-hidden border border-white/10 mb-4 relative"
+                  style={{ backgroundColor: sample.color }}
+                >
+                  <div className="absolute inset-0 flex items-center justify-center text-white/20">
+                    <div className="text-center">
+                      <p className="font-serif text-2xl opacity-30">Preview</p>
+                    </div>
+                  </div>
+                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors" />
+                  <div className="absolute bottom-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <ArrowUpRight className="w-5 h-5" />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <h3 className="font-serif text-xl text-white">{sample.title}</h3>
+                  <p className="text-sm text-white/60">{sample.description}</p>
+                  <p className="text-[10px] font-mono tracking-wider text-white/40 uppercase pt-1">View sample →</p>
+                </div>
+              </Link>
+            </motion.div>
           ))}
-        </motion.div>
+        </div>
       </div>
     </section>
   )
 }
 
-function TestimonialsSection() {
+function CaseStudySection() {
   return (
     <section className="px-6 md:px-12 lg:px-24 py-32 md:py-48">
-      <div className="max-w-[640px] mx-auto py-20 md:py-24">
-        <motion.div {...fadeInUp}>
-          <p className="font-serif text-[clamp(18px,2vw,22px)] leading-[1.5] text-foreground text-left">
-            One clinic I worked with had a well-reviewed practice and an invisible Google presence.
+      <div className="max-w-[800px] mx-auto">
+        <motion.p 
+          {...fadeInUp}
+          className="font-mono text-[10px] tracking-[0.2em] text-muted-foreground/60 uppercase text-center mb-16"
+        >
+          Case Study — Presence Refinement
+        </motion.p>
+        
+        <motion.div {...fadeInUp} className="max-w-[640px] mx-auto mb-24">
+          <p className="font-serif text-[clamp(20px,2.5vw,26px)] leading-[1.4] text-foreground text-center">
+            "One clinic I worked with had a well-reviewed practice and an invisible Google presence. 
+            After presence refinement, the profile began reflecting the actual quality of care inside."
           </p>
-          <p className="mt-6 font-serif text-[clamp(18px,2vw,22px)] leading-[1.5] text-foreground text-left">
-            After presence refinement, the profile began reflecting the actual quality of care inside.
+        </motion.div>
+
+        {/* GMB BEFORE/AFTER EVIDENCE */}
+        <motion.div 
+          {...fadeInUp}
+          transition={{ ...fadeInUp.transition, delay: 0.2 }}
+          className="bg-secondary/20 p-8 md:p-12 border border-border/40 rounded-[4px]"
+        >
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div className="flex flex-col">
+              <span className="font-sans text-[11px] uppercase tracking-[0.1em] text-muted-foreground/60 mb-4">Before Refinement</span>
+              <div className="relative aspect-video overflow-hidden rounded-[2px] border border-black/5">
+                <Image 
+                  src="/stocks/after_insta_transform.jpg" 
+                  alt="Google presence before refinement" 
+                  fill
+                  className="object-cover grayscale opacity-60"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-col">
+              <span className="font-sans text-[11px] uppercase tracking-[0.1em] text-muted-foreground/60 mb-4">After Refinement</span>
+              <div className="relative aspect-video overflow-hidden rounded-[2px] border border-[#01be63]/20">
+                <Image 
+                  src="/stocks/after_insta_transform.jpg" 
+                  alt="Google presence after refinement" 
+                  fill
+                  className="object-cover"
+                />
+              </div>
+            </div>
+          </div>
+          
+          <p className="mt-12 font-sans text-[12px] text-muted-foreground/70 tracking-[0.05em] text-center italic">
+            Same clinic. Twelve weeks apart.
           </p>
         </motion.div>
       </div>
-
-      {/* FIX 1 — BEFORE/AFTER GOOGLE PRESENCE */}
-      <motion.div 
-        {...fadeInUp}
-        transition={{ ...fadeInUp.transition, delay: 0.2 }}
-        className="max-w-[800px] mx-auto mt-[48px]"
-      >
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* Left Column */}
-          <div className="flex flex-col">
-            <span className="font-sans text-[11px] uppercase tracking-[0.1em] text-muted-foreground mb-2">
-              Before
-            </span>
-            {/* TODO: Replace src path with actual filename provided by client */}
-            <img 
-              src="./images/google-before.jpg" 
-              alt="Google presence before refinement" 
-              width="100%" 
-              style={{ display: 'block', borderRadius: '4px', border: '1px solid rgba(0,0,0,0.08)' }} 
-              loading="lazy"
-            />
-          </div>
-
-          {/* Right Column */}
-          <div className="flex flex-col">
-            <span className="font-sans text-[11px] uppercase tracking-[0.1em] text-muted-foreground mb-2">
-              After
-            </span>
-            {/* TODO: Replace src path with actual filename provided by client */}
-            <img 
-              src="./images/google-after.jpg" 
-              alt="Google presence after refinement" 
-              width="100%" 
-              style={{ display: 'block', borderRadius: '4px', border: '1px solid rgba(0,0,0,0.08)' }} 
-              loading="lazy"
-            />
-          </div>
-        </div>
-        
-        <p className="mt-4 font-sans text-[12px] text-muted-foreground tracking-[0.05em] text-center">
-          Same clinic. Twelve weeks apart.
-        </p>
-      </motion.div>
     </section>
   )
 }
@@ -755,10 +666,25 @@ function FounderSection() {
           <div className="w-10 h-px bg-[#01be63]/55 mx-auto" />
         </motion.div>
         <div className="mt-10 grid md:grid-cols-5 gap-10 md:gap-20 items-center">
+          <motion.div 
+            {...fadeInUp}
+            transition={{ ...fadeInUp.transition, delay: 0.2 }}
+            className="md:col-span-2"
+          >
+            <div className="w-full aspect-[3/4] relative overflow-hidden rounded-[4px] mx-auto max-w-[160px] md:max-w-[280px] mb-8 md:mb-0 border border-black/5">
+              <Image 
+                src="/stocks/founder.jpg" 
+                alt="Founder of ReelDental" 
+                fill
+                className="object-cover"
+              />
+            </div>
+          </motion.div>
+
           <motion.div
             {...fadeInUp}
             transition={{ ...fadeInUp.transition, delay: 0.1 }}
-            className="md:col-span-3 order-2 md:order-1"
+            className="md:col-span-3"
           >
             <p className="font-mono text-[11px] tracking-[0.12em] text-muted-foreground uppercase mb-4">
               Behind ReelDental
@@ -775,21 +701,6 @@ function FounderSection() {
               </p>
             </div>
           </motion.div>
-          
-          <motion.div 
-            {...fadeInUp}
-            transition={{ ...fadeInUp.transition, delay: 0.2 }}
-            className="md:col-span-2 order-1 md:order-2"
-          >
-            {/* Replace this div with <img> when portrait photo is ready. Use same border-radius and border. */}
-            <div 
-              className="w-full aspect-[3/4] bg-secondary border border-black/5 rounded-[4px] mx-auto max-w-[160px] md:max-w-[280px] mb-8 md:mb-0 flex items-center justify-center"
-            >
-              <span className="font-sans text-[11px] uppercase tracking-[0.12em] text-black/25">
-                Portrait
-              </span>
-            </div>
-          </motion.div>
         </div>
       </div>
     </section>
@@ -799,16 +710,20 @@ function FounderSection() {
 function SocialCardsSection() {
   const socials = [
     {
-      handle: "@reeldental",
+      handle: "@reeldentalstudio",
       platform: "Instagram",
       description: "Patient education. Behind-the-scenes. Practice presence.",
-      cta: "Follow on Instagram →"
+      cta: "Follow on Instagram →",
+      href: "https://www.instagram.com/reeldentalstudio/",
+      image: "/stocks/insta_dp.webp"
     },
     {
-      handle: "ReelDental",
+      handle: "anubhavbarnwal",
       platform: "LinkedIn",
       description: "Professional updates. Presence strategy. Industry thinking.",
-      cta: "Connect on LinkedIn →"
+      cta: "Connect on LinkedIn →",
+      href: "https://www.linkedin.com/in/anubhavbarnwal/",
+      image: "/stocks/linkedin_dp.png"
     }
   ]
 
@@ -824,10 +739,14 @@ function SocialCardsSection() {
               className="group bg-background border border-border/70 rounded-md p-6 transition-[transform,border-color,box-shadow] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-[3px] hover:border-[#01be63]/45 hover:shadow-[0_8px_24px_rgba(0,0,0,0.07)]"
             >
               <div className="flex items-center gap-4">
-                <div
-                  aria-label="Profile photo placeholder"
-                  className="w-14 h-14 rounded-full bg-secondary"
-                />
+                <div className="relative w-14 h-14 rounded-full overflow-hidden bg-secondary border border-border/50">
+                  <Image
+                    src={social.image}
+                    alt={`${social.handle} profile photo`}
+                    fill
+                    className="object-cover"
+                  />
+                </div>
                 <div>
                   <p className="text-[14px] font-medium text-foreground">{social.handle}</p>
                   <p className="text-[12px] tracking-[0.05em] text-muted-foreground">{social.platform}</p>
@@ -836,7 +755,7 @@ function SocialCardsSection() {
               <div className="h-px bg-border my-4" />
               <p className="text-[13px] leading-[1.5] text-muted-foreground">{social.description}</p>
               <a
-                href="#"
+                href={social.href}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="mt-4 inline-block text-[13px] text-foreground transition-colors duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:text-[#01be63]"
@@ -851,7 +770,7 @@ function SocialCardsSection() {
   )
 }
 
-function AuditSection() {
+function AuditSection({ onOpenModal }: { onOpenModal: () => void }) {
   const steps = [
     {
       number: "01",
@@ -922,13 +841,13 @@ function AuditSection() {
           transition={{ ...fadeInUp.transition, delay: 0.4 }}
           className="mt-14"
         >
-          <a
-            href="#contact"
+          <button
+            onClick={onOpenModal}
             className="group inline-flex min-w-[15rem] justify-center items-center border border-[#01be63] bg-transparent text-[#01be63] px-10 py-4 text-sm font-medium tracking-wide transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-[#01be63] hover:text-white"
           >
             <span>Book a Private Presence Audit</span>
             <ArrowUpRight className="ml-3 w-4 h-4 transition-colors duration-200 stroke-[1.5]" />
-          </a>
+          </button>
           <p className="mt-[14px] text-[13px] text-muted-foreground/70">
             A focused review. No obligation.
           </p>
@@ -938,7 +857,7 @@ function AuditSection() {
   )
 }
 
-function FinalCTASection() {
+function FinalCTASection({ onOpenModal }: { onOpenModal: () => void }) {
   return (
     <section id="contact" className="px-6 md:px-12 lg:px-24 py-32 md:py-48 bg-[#000000] text-white">
       <div className="max-w-3xl mx-auto text-center">
@@ -962,13 +881,13 @@ function FinalCTASection() {
           transition={{ ...fadeInUp.transition, delay: 0.2 }}
           className="mt-16"
         >
-          <a 
-            href="mailto:hello@reeldental.com" 
+          <button 
+            onClick={onOpenModal}
             className="group inline-flex items-center border border-[#01be63] bg-transparent text-[#01be63] px-10 py-5 text-sm font-medium tracking-wide transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-[#01be63] hover:text-white"
           >
             <span>Book a Private Presence Audit</span>
             <ArrowUpRight className="ml-3 w-4 h-4 transition-colors duration-200 stroke-[1.5]" />
-          </a>
+          </button>
         </motion.div>
         
         <motion.p 
@@ -980,5 +899,195 @@ function FinalCTASection() {
         </motion.p>
       </div>
     </section>
+  )
+}
+
+function IntakeFormModal({ onClose, onSubmit, isSubmitted, onReset }: { onClose: () => void; onSubmit: (e: React.FormEvent) => void; isSubmitted: boolean; onReset: () => void }) {
+  const [formData, setFormData] = useState({
+    clinicName: "",
+    city: "",
+    googleLink: "",
+    prompt: "",
+    contact: ""
+  })
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const { name, value } = e.target
+    setFormData(prev => ({ ...prev, [name]: value }))
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        exit={{ opacity: 0, scale: 0.95 }}
+        transition={{ duration: 0.3 }}
+        className="bg-background border border-border rounded-[4px] w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl"
+      >
+        {isSubmitted ? (
+          <div className="p-8 md:p-12">
+            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+              <p className="font-serif text-4xl md:text-5xl tracking-tight text-foreground mb-8">
+                Received.
+              </p>
+              <div className="space-y-6 text-muted-foreground leading-relaxed text-base">
+                <p>
+                  I will review what you have shared and reach out within 48 hours if I believe the audit will be useful for your clinic.
+                </p>
+                <p>
+                  Not every clinic is the right fit — and that is intentional. If we are aligned, I will send a time directly to your WhatsApp or email.
+                </p>
+              </div>
+              <div className="mt-12 pt-8 border-t border-border">
+                <p className="font-mono text-[10px] tracking-[0.2em] text-muted-foreground/50 uppercase">
+                  ReelDental Studio — Private Presence Audit
+                </p>
+              </div>
+              <div className="mt-8">
+                <button
+                  onClick={onReset}
+                  className="group inline-flex items-center text-sm font-medium tracking-wide text-[#01be63] hover:opacity-80 transition-opacity"
+                >
+                  <span>Close</span>
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        ) : (
+          <div className="p-8 md:p-12">
+            <div className="flex justify-between items-start mb-8">
+              <div>
+                <p className="font-serif text-4xl md:text-5xl tracking-tight text-foreground mb-4">
+                  Tell me about your clinic.
+                </p>
+                <p className="text-muted-foreground leading-relaxed text-base">
+                  This takes under three minutes. I review every submission personally before scheduling.
+                </p>
+              </div>
+              <button
+                onClick={onClose}
+                className="text-muted-foreground hover:text-foreground transition-colors"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            <form onSubmit={onSubmit} className="space-y-8">
+              {/* Clinic Name */}
+              <div className="space-y-2">
+                <div className="flex items-center gap-3">
+                  <span className="font-serif text-sm text-muted-foreground/40 tabular-nums">01</span>
+                  <label className="font-mono text-[10px] tracking-[0.12em] text-muted-foreground uppercase">
+                    Your clinic's name
+                  </label>
+                </div>
+                <input
+                  type="text"
+                  name="clinicName"
+                  value={formData.clinicName}
+                  onChange={handleChange}
+                  placeholder="e.g. Sharma Dental Studio"
+                  required
+                  className="w-full bg-background border border-border rounded-[4px] px-4 py-3 text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:border-[#01be63] transition-colors"
+                />
+              </div>
+
+              {/* City */}
+              <div className="space-y-2">
+                <div className="flex items-center gap-3">
+                  <span className="font-serif text-sm text-muted-foreground/40 tabular-nums">02</span>
+                  <label className="font-mono text-[10px] tracking-[0.12em] text-muted-foreground uppercase">
+                    Where is your clinic located?
+                  </label>
+                </div>
+                <input
+                  type="text"
+                  name="city"
+                  value={formData.city}
+                  onChange={handleChange}
+                  placeholder="City, State"
+                  required
+                  className="w-full bg-background border border-border rounded-[4px] px-4 py-3 text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:border-[#01be63] transition-colors"
+                />
+              </div>
+
+              {/* Google Presence Link */}
+              <div className="space-y-2">
+                <div className="flex items-center gap-3">
+                  <span className="font-serif text-sm text-muted-foreground/40 tabular-nums">03</span>
+                  <label className="font-mono text-[10px] tracking-[0.12em] text-muted-foreground uppercase">
+                    Your Google Business profile or website link
+                  </label>
+                </div>
+                <input
+                  type="url"
+                  name="googleLink"
+                  value={formData.googleLink}
+                  onChange={handleChange}
+                  placeholder="Paste link here"
+                  className="w-full bg-background border border-border rounded-[4px] px-4 py-3 text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:border-[#01be63] transition-colors"
+                />
+                <p className="text-[11px] text-muted-foreground/60">
+                  If you don't have one, leave blank — that tells me something too.
+                </p>
+              </div>
+
+              {/* What prompted this? */}
+              <div className="space-y-2">
+                <div className="flex items-center gap-3">
+                  <span className="font-serif text-sm text-muted-foreground/40 tabular-nums">04</span>
+                  <label className="font-mono text-[10px] tracking-[0.12em] text-muted-foreground uppercase">
+                    What made you look for this?
+                  </label>
+                </div>
+                <textarea
+                  name="prompt"
+                  value={formData.prompt}
+                  onChange={handleChange}
+                  placeholder="In one or two lines — your clinic, the gap you sense."
+                  maxLength={200}
+                  rows={2}
+                  className="w-full bg-background border border-border rounded-[4px] px-4 py-3 text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:border-[#01be63] transition-colors resize-none"
+                />
+              </div>
+
+              {/* Contact */}
+              <div className="space-y-2">
+                <div className="flex items-center gap-3">
+                  <span className="font-serif text-sm text-muted-foreground/40 tabular-nums">05</span>
+                  <label className="font-mono text-[10px] tracking-[0.12em] text-muted-foreground uppercase">
+                    Best way to reach you
+                  </label>
+                </div>
+                <input
+                  type="text"
+                  name="contact"
+                  value={formData.contact}
+                  onChange={handleChange}
+                  placeholder="WhatsApp number or email"
+                  required
+                  className="w-full bg-background border border-border rounded-[4px] px-4 py-3 text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:border-[#01be63] transition-colors"
+                />
+              </div>
+
+              <div className="pt-4">
+                <button
+                  type="submit"
+                  className="group inline-flex min-w-full justify-center items-center border border-[#01be63] bg-transparent text-[#01be63] px-10 py-4 text-sm font-medium tracking-wide transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-[#01be63] hover:text-white"
+                >
+                  <span>Submit for Review</span>
+                </button>
+                <p className="mt-4 text-[11px] text-muted-foreground/60 text-center">
+                  I respond within 48 hours. Only clinics aligned with the audit process are scheduled.
+                </p>
+              </div>
+            </form>
+          </div>
+        )}
+      </motion.div>
+    </div>
   )
 }
